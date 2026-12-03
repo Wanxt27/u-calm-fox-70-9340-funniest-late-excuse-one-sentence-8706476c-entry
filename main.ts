@@ -3,7 +3,7 @@
 // to a meeting — to $OUTPUT_DIR/entry.txt (default /output).
 // Node 22+, stdlib only. Deterministic: same bytes on every run.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const EXCUSE =
@@ -27,7 +27,17 @@ function main(): void {
   mkdirSync(outDir, { recursive: true });
   const outPath = join(outDir, "entry.txt");
   writeFileSync(outPath, EXCUSE, "utf8");
-  console.log(`wrote ${chars.length} characters to ${outPath}`);
+
+  // Re-read and verify what actually landed on disk: byte-identical to the
+  // intended text, one line, inside the 1-199 character gate.
+  const onDisk = readFileSync(outPath, "utf8");
+  if (onDisk !== EXCUSE) {
+    throw new Error("entry.txt on disk does not match the intended excuse");
+  }
+  if (onDisk.includes("\n") || [...onDisk].length > MAX_CHARS) {
+    throw new Error("entry.txt on disk fails the gate on re-read");
+  }
+  console.log(`verified ${[...onDisk].length} characters on disk at ${outPath}`);
 }
 
 main();
